@@ -161,11 +161,25 @@ if (!ALBUM_NAME) {
     cleanTmpFolder();
   }
 
-  const albums = app.albums.whose({ name: ALBUM_NAME });
-  if (!albums || albums.length === 0) {
+  // Support "FolderName/AlbumName" syntax for albums nested inside a folder.
+  let theAlbum = null;
+  if (ALBUM_NAME.includes("/")) {
+    const slashIdx   = ALBUM_NAME.indexOf("/");
+    const folderName = ALBUM_NAME.slice(0, slashIdx);
+    const albumName  = ALBUM_NAME.slice(slashIdx + 1);
+    const folders    = app.folders.whose({ name: folderName });
+    if (folders && folders.length > 0) {
+      const nested = folders[0].albums.whose({ name: albumName });
+      if (nested && nested.length > 0) theAlbum = nested[0];
+    }
+  } else {
+    const albums = app.albums.whose({ name: ALBUM_NAME });
+    if (albums && albums.length > 0) theAlbum = albums[0];
+  }
+
+  if (!theAlbum) {
     fail(`Album not found: "${ALBUM_NAME}"`);
   } else {
-    const theAlbum = albums[0];
     const total    = theAlbum.mediaItems().length;
     info(`Found ${total} item(s) in album "${ALBUM_NAME}"`);
     sep();
